@@ -13,28 +13,43 @@ const app = express();
 app.set("trust proxy", 1);
 const port = process.env.PORT || 4000;
 
-const allowedOrigins = new Set([
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  "https://frontend-t6ko.onrender.com",
-  ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL.replace(/\/+$/, "")] : []),
-  ...(process.env.CORS_ORIGINS
-    ? process.env.CORS_ORIGINS.split(",").map((o) => o.trim().replace(/\/+$/, "")).filter(Boolean)
-    : []),
-]);
+function normalizeOrigin(url) {
+  return String(url || "")
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/\/+$/, "");
+}
+
+function getAllowedOrigins() {
+  const origins = new Set([
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+  ]);
+  if (process.env.FRONTEND_URL) {
+    origins.add(normalizeOrigin(process.env.FRONTEND_URL));
+  }
+  if (process.env.CORS_ORIGINS) {
+    process.env.CORS_ORIGINS.split(",")
+      .map(normalizeOrigin)
+      .filter(Boolean)
+      .forEach((o) => origins.add(o));
+  }
+  return origins;
+}
 
 // MIDDLEWARE
 app.use(
   cors({
     origin(origin, callback) {
       if (!origin) return callback(null, true);
-      const normalized = origin.replace(/\/+$/, "");
-      if (allowedOrigins.has(normalized)) {
+      const normalized = normalizeOrigin(origin);
+      if (getAllowedOrigins().has(normalized)) {
         return callback(null, true);
       }
       return callback(new Error(`CORS blocked for origin: ${origin}`));
     },
     credentials: true,
+    optionsSuccessStatus: 204,
   }),
 );
 app.use(express.json({ limit: "20mb" }));
