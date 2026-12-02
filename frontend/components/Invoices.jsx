@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
 import AiInvoiceModal from "@/components/AiInvoiceModal";
+import { InvoicesTableRowsSkeleton } from "@/components/Skeletons";
 import { invoicesStyles } from "@/assets/dummyStyles";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
@@ -938,13 +939,7 @@ export default function InvoicesPage() {
                                     </td>
                                 </tr>
                             )}
-                            {loading && (
-                                <tr>
-                                    <td colSpan="5" style={{ padding: 40, textAlign: "center" }}>
-                                        Loading invoices...
-                                    </td>
-                                </tr>
-                            )}
+                            {loading && <InvoicesTableRowsSkeleton rows={5} />}
                         </tbody>
                     </table>
                 </div>

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { invoicePreviewStyles } from "@/assets/dummyStyles";
 import { getNavState, setNavState } from "@/lib/navState";
+import { InvoicePreviewSkeleton } from "@/components/Skeletons";
 
 import { API_BASE } from "@/lib/api";
 const PROFILE_ENDPOINT = `${API_BASE}/api/businessProfile/me`;
@@ -385,14 +386,7 @@ export default function InvoicePreview() {
   }, [invoice]);
 
   if (!invoice && (loadingInvoice || profileLoading)) {
-    return (
-      <div className="max-w-5xl mx-auto py-16 flex flex-col items-center justify-center gap-3 text-center">
-        <div className="w-9 h-9 rounded-full border-2 border-slate-200 dark:border-slate-700 border-t-[#2563EB] animate-spin" />
-        <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-          Loading invoice preview...
-        </p>
-      </div>
-    );
+    return <InvoicePreviewSkeleton />;
   }
   if (!invoice) {
     return (

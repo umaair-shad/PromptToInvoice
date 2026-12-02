@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { invoicesStyles } from "@/assets/dummyStyles";
+import { ClientsTableSkeleton } from "@/components/Skeletons";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { API_BASE } from "@/lib/api";
@@ -220,9 +221,7 @@ export default function ClientsPage() {
           </div>
         </div>
         {loading ? (
-          <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-            Loading clients...
-          </div>
+          <ClientsTableSkeleton rows={5} />
         ) : clients.length === 0 ? (
           <div className="px-6 py-14 text-center space-y-3">
             <div className="w-12 h-12 mx-auto rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">

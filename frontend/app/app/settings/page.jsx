@@ -17,6 +17,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { PLAN_LIST, getPlanConfig } from "@/lib/plans";
+import { SettingsSkeleton } from "@/components/Skeletons";
 
 function SettingsContent() {
   const searchParams = useSearchParams();
@@ -412,7 +413,7 @@ function SettingsContent() {
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SettingsSkeleton />}>
       <SettingsContent />
     </Suspense>
   );

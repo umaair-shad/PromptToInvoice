@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import StatusBadge from "@/components/StatusBadge";
 import { getNavState, setNavState } from "@/lib/navState";
+import { CreateInvoiceSkeleton } from "@/components/Skeletons";
 import {
   createInvoiceStyles,
   createInvoiceIconColors,
@@ -494,7 +495,15 @@ export default function CreateInvoice() {
           const rawDraft = sessionStorage.getItem("invoice_from_ai_draft");
           if (rawDraft) {
             const draft = JSON.parse(rawDraft);
-            const base = { ...buildDefaultInvoice(), ...draft };
+            const defaults = buildDefaultInvoice();
+            const base = {
+              ...defaults,
+              ...draft,
+              invoiceNumber:
+                draft.invoiceNumber && String(draft.invoiceNumber).trim()
+                  ? String(draft.invoiceNumber).trim()
+                  : defaults.invoiceNumber,
+            };
             base.logoDataUrl = resolveImageUrl(base.logoDataUrl ?? base.logoUrl ?? base.logo) || null;
             base.stampDataUrl = resolveImageUrl(base.stampDataUrl ?? base.stampUrl ?? base.stamp) || null;
             base.signatureDataUrl = resolveImageUrl(base.signatureDataUrl ?? base.signatureUrl ?? base.signature) || null;
@@ -881,6 +890,10 @@ export default function CreateInvoice() {
   }
 
   const totals = computeTotals(items, invoice?.taxPercent ?? 18);
+
+  if (loading && isEditing) {
+    return <CreateInvoiceSkeleton />;
+  }
 
   /* ---------- JSX (kept structure, invoiceNumber input prefills generated value) ---------- */
   return (

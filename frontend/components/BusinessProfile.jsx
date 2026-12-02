@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { API_BASE } from "@/lib/api";
+import { BusinessProfileSkeleton } from "@/components/Skeletons";
 
 const DEFAULT_META = {
   businessName: "",
@@ -83,6 +84,7 @@ const BusinessProfile = () => {
     stamp: null,
     signature: null,
   });
+  const [initialLoading, setInitialLoading] = useState(true);
 
   const getAuthToken = useCallback(async () => {
     if (!isLoaded || !isSignedIn || typeof getToken !== "function") return null;
@@ -100,10 +102,16 @@ const BusinessProfile = () => {
     let mounted = true;
 
     async function fetchProfile() {
-      if (!isLoaded || !isSignedIn) return;
+      if (!isLoaded || !isSignedIn) {
+        if (isLoaded && mounted) setInitialLoading(false);
+        return;
+      }
 
       const token = await getAuthToken();
-      if (!token) return;
+      if (!token) {
+        if (mounted) setInitialLoading(false);
+        return;
+      }
 
       try {
         const res = await fetch(`${API_BASE}/api/businessProfile/me`, {
@@ -142,6 +150,8 @@ const BusinessProfile = () => {
         });
       } catch (err) {
         console.error("fetchProfile error:", err);
+      } finally {
+        if (mounted) setInitialLoading(false);
       }
     }
 
@@ -296,6 +306,10 @@ const BusinessProfile = () => {
     } finally {
       setSaving(false);
     }
+  }
+
+  if (initialLoading) {
+    return <BusinessProfileSkeleton />;
   }
 
   return (

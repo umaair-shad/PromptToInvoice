@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import KpiCard from '@/components/KpiCard';
 import { EyeIcon, FileText, FileTextIcon, Sparkles } from "lucide-react";
 import StatusBadge from '@/components/StatusBadge';
+import { DashboardSkeleton } from '@/components/Skeletons';
 import { getPlanConfig } from "@/lib/plans";
 
 import { API_BASE as API_BASE_URL } from '@/lib/api';
@@ -209,16 +210,7 @@ const Dashboard = () => {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="bg-white dark:bg-slate-900 rounded-[16px] border border-slate-200/80 dark:border-slate-800 p-5">
-              <div className="admin-skeleton h-9 w-9 mb-4" />
-              <div className="admin-skeleton h-3 w-24 mb-3" />
-              <div className="admin-skeleton h-8 w-32 mb-2" />
-              <div className="admin-skeleton h-3 w-28" />
-            </div>
-          ))}
-        </div>
+        <DashboardSkeleton />
       ) : error ? (
         <div className="bg-white dark:bg-slate-900 rounded-[16px] border border-[#FECACA] dark:border-red-900/60 p-5">
           <div className="text-[13px] font-medium text-[#B91C1C] dark:text-red-400 mb-3">{error}</div>
@@ -242,28 +234,6 @@ const Dashboard = () => {
       {!loading && !error && (
       <div className={dashboardStyles.mainGrid}>
         <div className={dashboardStyles.sidebarColumn}>
-          <div className={dashboardStyles.quickStatsCard}>
-            <h3 className={dashboardStyles.quickStatsTitle}>Quick Stats</h3>
-            <div className='space-y-3'>
-              <div className={dashboardStyles.quickStatsRow}>
-                <span className={dashboardStyles.quickStatsLabel}>Paid Rate</span>
-                <span className={dashboardStyles.quickStatsValue}>
-                  {kpis.totalInvoices > 0 ? ((kpis.paidCount / kpis.totalInvoices) * 100).toFixed(1) : 0} %
-                </span>
-              </div>
-              <div className={dashboardStyles.quickStatsRow}>
-                <span className={dashboardStyles.quickStatsLabel}>Avg. Invoice</span>
-                <span className={dashboardStyles.quickStatsValue}>
-                  {currencyFmt(kpis.totalInvoices > 0 ? (kpis.totalPaid + kpis.totalUnpaid) / kpis.totalInvoices : 0, "USD")}
-                </span>
-              </div>
-              <div className={dashboardStyles.quickStatsRow}>
-                <span className={dashboardStyles.quickStatsLabel}>Collection Eff.</span>
-                <span className={dashboardStyles.quickStatsValue}>{kpis.paidPercentage.toFixed(1)}%</span>
-              </div>
-            </div>
-          </div>
-
           {/* quick actions */}
           <div className={dashboardStyles.cardContainer}>
             <div className="p-5">
@@ -322,6 +292,28 @@ const Dashboard = () => {
               >
                 Manage Plan &amp; Password →
               </button>
+            </div>
+          </div>
+
+          <div className={dashboardStyles.quickStatsCard}>
+            <h3 className={dashboardStyles.quickStatsTitle}>Quick Stats</h3>
+            <div className='space-y-3'>
+              <div className={dashboardStyles.quickStatsRow}>
+                <span className={dashboardStyles.quickStatsLabel}>Paid Rate</span>
+                <span className={dashboardStyles.quickStatsValue}>
+                  {kpis.totalInvoices > 0 ? ((kpis.paidCount / kpis.totalInvoices) * 100).toFixed(1) : 0} %
+                </span>
+              </div>
+              <div className={dashboardStyles.quickStatsRow}>
+                <span className={dashboardStyles.quickStatsLabel}>Avg. Invoice</span>
+                <span className={dashboardStyles.quickStatsValue}>
+                  {currencyFmt(kpis.totalInvoices > 0 ? (kpis.totalPaid + kpis.totalUnpaid) / kpis.totalInvoices : 0, "USD")}
+                </span>
+              </div>
+              <div className={dashboardStyles.quickStatsRow}>
+                <span className={dashboardStyles.quickStatsLabel}>Collection Eff.</span>
+                <span className={dashboardStyles.quickStatsValue}>{kpis.paidPercentage.toFixed(1)}%</span>
+              </div>
             </div>
           </div>
         </div>
