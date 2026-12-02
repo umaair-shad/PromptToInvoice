@@ -179,10 +179,13 @@ export default function AppShell({ children }) {
     return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
   }, [displayName]);
 
+  const isAiCreate = pathname === "/app/create-ai-invoice" || pathname.startsWith("/app/create-ai-invoice/");
   const activeItem = navItems.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
-  const sectionTitle = activeItem?.label || "Workspace";
+  const sectionTitle = isAiCreate ? "Create with AI" : (activeItem?.label || "Workspace");
   const sectionSubtitle =
-    sectionTitle === "Dashboard"
+    isAiCreate
+      ? "Describe your invoice and let AI fill in the details"
+      : sectionTitle === "Dashboard"
       ? "Overview of your invoicing activity"
       : sectionTitle === "Invoices"
         ? "Track, filter and manage every invoice"

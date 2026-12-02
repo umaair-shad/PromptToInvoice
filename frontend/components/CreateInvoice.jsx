@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { useRouter, useParams } from "next/navigation";
-import { Check, ImageOff, Loader2 } from "lucide-react";
+import { useRouter, useParams, usePathname } from "next/navigation";
+import { Check, ImageOff, Loader2, Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import StatusBadge from "@/components/StatusBadge";
@@ -178,14 +178,16 @@ const AddIcon = ({ className = "w-4 h-4" }) => (
 );
 
 /* ---------- Component (Create / Edit Invoice) ---------- */
-export default function CreateInvoice() {
+export default function CreateInvoice({ aiMode = false }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { id } = useParams(); // if editing, id will be present
   // Next's router has no equivalent of react-router's `navigate(to, { state })`;
   // any invoice object handed off from another page (AI generation, preview->edit,
   // create->preview) is bridged via sessionStorage, keyed by the id in the URL.
   const invoiceFromState = id ? getNavState(id) : null;
   const isEditing = Boolean(id && id !== "new");
+  const isAiRoute = Boolean(aiMode || pathname === "/app/create-ai-invoice") && !isEditing;
 
   // Auth hooks
   const { getToken, isSignedIn } = useAuth();
@@ -241,6 +243,9 @@ export default function CreateInvoice() {
   const [invoice, setInvoice] = useState(() => buildDefaultInvoice());
   const [items, setItems] = useState(invoice.items || []);
   const [loading, setLoading] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
   const [brokenImages, setBrokenImages] = useState({
     logo: false,
     stamp: false,
@@ -896,6 +901,85 @@ export default function CreateInvoice() {
     }
   }
 
+  async function handleGenerateFromAI() {
+    const trimmed = aiPrompt.trim();
+    if (!trimmed) {
+      setAiError("Please enter invoice details or a short summary first.");
+      return;
+    }
+
+    setAiError("");
+    setAiLoading(true);
+    try {
+      const token = await obtainToken();
+      const aiRes = await fetch(`${API_BASE}/api/ai/generate`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ prompt: trimmed }),
+      });
+
+      const bodyText = await aiRes.text().catch(() => null);
+      let bodyJson = null;
+      try {
+        bodyJson = bodyText ? JSON.parse(bodyText) : null;
+      } catch {
+        bodyJson = null;
+      }
+
+      if (!aiRes.ok) {
+        const serverMessage =
+          (bodyJson && (bodyJson.message || bodyJson.error)) ||
+          bodyText ||
+          `AI generate failed (${aiRes.status})`;
+        throw new Error(serverMessage);
+      }
+
+      const aiInvoice = bodyJson?.data || bodyJson;
+      if (!aiInvoice || typeof aiInvoice !== "object") {
+        throw new Error("AI returned no invoice data. Please try again.");
+      }
+
+      const normalizedAiItems =
+        Array.isArray(aiInvoice.items) && aiInvoice.items.length > 0
+          ? aiInvoice.items.map((it) => ({
+              id: it.id || uid(),
+              description: it.description || "",
+              qty: Number(it.qty) || 1,
+              unitPrice: Number(it.unitPrice) || 0,
+            }))
+          : items;
+
+      setItems(normalizedAiItems);
+      setInvoice((prev) => ({
+        ...prev,
+        ...(aiInvoice.issueDate ? { issueDate: aiInvoice.issueDate } : {}),
+        ...(aiInvoice.dueDate ? { dueDate: aiInvoice.dueDate } : {}),
+        ...(aiInvoice.currency ? { currency: aiInvoice.currency } : {}),
+        ...(aiInvoice.status ? { status: aiInvoice.status } : {}),
+        ...(aiInvoice.notes !== undefined ? { notes: aiInvoice.notes } : {}),
+        ...(aiInvoice.taxPercent !== undefined && aiInvoice.taxPercent !== null
+          ? { taxPercent: Number(aiInvoice.taxPercent) }
+          : {}),
+        client: {
+          ...prev.client,
+          ...(aiInvoice.client || {}),
+        },
+        items: normalizedAiItems,
+      }));
+
+      toast.success("AI invoice draft generated! Review the details below.");
+    } catch (err) {
+      const msg = err?.message || "Failed to generate invoice draft.";
+      setAiError(msg);
+      toast.error(msg);
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
   function handlePreview() {
     const prepared = {
       ...invoice,
@@ -921,12 +1005,18 @@ export default function CreateInvoice() {
       <div className={createInvoiceStyles.headerContainer}>
         <div>
           <h1 className={createInvoiceStyles.headerTitle}>
-            {isEditing ? "Edit Invoice" : "Create New Invoice"}
+            {isEditing
+              ? "Edit Invoice"
+              : isAiRoute
+                ? "Create Invoice with AI"
+                : "Create New Invoice"}
           </h1>
           <p className={createInvoiceStyles.headerSubtitle}>
             {isEditing
               ? "Update invoice details and items below"
-              : "Fill in invoice details, add line items, and configure branding"}
+              : isAiRoute
+                ? "Describe your invoice below to auto-fill details, items, and client info"
+                : "Fill in invoice details, add line items, and configure branding"}
           </p>
         </div>
 
@@ -1107,6 +1197,73 @@ export default function CreateInvoice() {
           </div>
         </div>
       </div>
+
+      {isAiRoute && (
+        <div className={`${createInvoiceStyles.cardContainer} mb-6`}>
+          <div className={createInvoiceStyles.cardHeaderContainer}>
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className={createInvoiceStyles.cardTitle}>AI Invoice Summary</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Paste or describe client info, items, quantities, prices, and currency — AI will fill the form below.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <label htmlFor="ai-invoice-summary" className={createInvoiceStyles.label}>
+              Invoice prompt / summary
+            </label>
+            <textarea
+              id="ai-invoice-summary"
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              disabled={aiLoading}
+              rows={4}
+              placeholder={`eg. A person wants a logo design for her organic brand "GreenVibe". Quoted for $120 for 2 logo options and $80 for a brand style guide.`}
+              className={`${createInvoiceStyles.textarea} min-h-[110px]`}
+            />
+
+            {aiError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300"
+              >
+                <div>{aiError}</div>
+                {/quota|exhausted|resource_exhausted|overloaded|busy/i.test(aiError) && (
+                  <div className="mt-1 text-xs text-red-600/80 dark:text-red-300/80">
+                    Tip: Free-tier AI limits are reached quickly. Try again in a moment, or fill the fields manually below.
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={handleGenerateFromAI}
+                disabled={aiLoading || !aiPrompt.trim()}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white text-sm font-semibold shadow-sm transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {aiLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Generating...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" />
+                    <span>Generate with AI</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Main Content Grid - left & right columns remain unchanged except they use `invoice` state */}
       <div className={createInvoiceStyles.mainGrid}>
         <div className={createInvoiceStyles.leftColumn}>

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
 import { InvoicesStatsSkeleton, InvoicesTableRowsSkeleton } from "@/components/Skeletons";
 import { invoicesStyles } from "@/assets/dummyStyles";
@@ -474,6 +475,15 @@ export default function InvoicesPage() {
                 </div>
 
                 <div className={invoicesStyles.headerActions}>
+                    <button
+                        type="button"
+                        onClick={() => router.push("/app/create-ai-invoice")}
+                        className={invoicesStyles.aiButton}
+                    >
+                        <Sparkles className="w-4 h-4 text-[#2563EB] dark:text-blue-400" />
+                        <span>Create with AI</span>
+                    </button>
+
                     <button
                         type="button"
                         onClick={() => router.push("/app/create-invoice")}
