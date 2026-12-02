@@ -139,6 +139,7 @@ export async function forgotPassword(req, res) {
 
     // Always return 200 to prevent email enumeration
     if (!user) {
+      console.log(`[Auth] forgotPassword: no account found for ${normalizedEmail}`);
       return res.status(200).json({
         success: true,
         message: "If an account exists for that email, a reset link has been generated.",
@@ -161,6 +162,7 @@ export async function forgotPassword(req, res) {
         name: user.name,
         resetUrl,
       });
+      console.log(`[Auth] Password reset email sent to ${user.email}`);
       return res.status(200).json({
         success: true,
         message: "Password reset link sent to your email.",
