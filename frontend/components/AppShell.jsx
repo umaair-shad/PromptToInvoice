@@ -389,17 +389,6 @@ export default function AppShell({ children }) {
 
               <button
                 type="button"
-                onClick={() => router.push("/app/invoices?ai=1")}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[13px] font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors duration-150 whitespace-nowrap shrink-0"
-              >
-                <svg className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.4l-1.9-5.8L4 10.7l6.1-1.9L12 3z" />
-                </svg>
-                <span>Create with AI</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => router.push("/app/create-invoice")}
                 className={`${appShellStyles.ctaButton} whitespace-nowrap shrink-0`}
               >
