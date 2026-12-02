@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import validator from "validator";
 import User from "../models/userModel.js";
 import { JWT_SECRET } from "../middleware/requireAuth.js";
+import { isEmailConfigured, sendPasswordResetEmail } from "../utils/mailer.js";
 
 const TOKEN_TTL = "7d";
 const VALID_PLANS = ["starter", "professional", "business"];
@@ -154,18 +155,32 @@ export async function forgotPassword(req, res) {
     const frontendOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
     const resetUrl = `${frontendOrigin.replace(/\/+$/, "")}/reset-password?token=${rawToken}`;
 
-    const payload = {
-      success: true,
-      message: "Password reset link generated.",
-    };
-
-    // Expose resetUrl in non-production environments so local testing works without SMTP
-    if (process.env.NODE_ENV !== "production") {
-      payload.resetUrl = resetUrl;
-      console.log(`[Auth] Password reset link for ${normalizedEmail}: ${resetUrl}`);
+    if (isEmailConfigured()) {
+      await sendPasswordResetEmail({
+        to: user.email,
+        name: user.name,
+        resetUrl,
+      });
+      return res.status(200).json({
+        success: true,
+        message: "Password reset link sent to your email.",
+      });
     }
 
-    return res.status(200).json(payload);
+    if (process.env.NODE_ENV === "production") {
+      return res.status(503).json({
+        success: false,
+        message: "Email service is not configured. Please set SMTP_USER and SMTP_PASS.",
+      });
+    }
+
+    // Non-production fallback when SMTP credentials are not configured yet
+    console.log(`[Auth] Password reset link for ${normalizedEmail}: ${resetUrl}`);
+    return res.status(200).json({
+      success: true,
+      message: "Password reset link generated.",
+      resetUrl,
+    });
   } catch (err) {
     console.error("forgotPassword error:", err);
     return res.status(500).json({ success: false, message: "Server error" });

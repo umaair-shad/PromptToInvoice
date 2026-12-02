@@ -11,6 +11,8 @@ vi.mock("../config/db.js", () => ({
 const mockUserFindOne = vi.fn();
 const mockUserFindById = vi.fn();
 const mockUserCreate = vi.fn();
+const mockSendPasswordResetEmail = vi.fn();
+const mockIsEmailConfigured = vi.fn(() => false);
 
 vi.mock("../models/userModel.js", () => ({
   default: {
@@ -18,6 +20,11 @@ vi.mock("../models/userModel.js", () => ({
     findById: (...args) => mockUserFindById(...args),
     create: (...args) => mockUserCreate(...args),
   },
+}));
+
+vi.mock("../utils/mailer.js", () => ({
+  isEmailConfigured: () => mockIsEmailConfigured(),
+  sendPasswordResetEmail: (...args) => mockSendPasswordResetEmail(...args),
 }));
 
 const { default: app } = await import("../server.js");
@@ -107,5 +114,39 @@ describe("PromptToInvoice Backend API", () => {
 
     const profileRes = await request(app).get("/api/businessProfile/me");
     expect(profileRes.status).toBe(401);
+  });
+
+  it("POST /api/auth/forgot-password sends email when SMTP is configured", async () => {
+    const mockSave = vi.fn().mockResolvedValue(true);
+    mockIsEmailConfigured.mockReturnValue(true);
+    mockSendPasswordResetEmail.mockResolvedValue(true);
+    mockUserFindOne.mockResolvedValue({
+      _id: "user_123",
+      name: "Alice",
+      email: "alice@example.com",
+      save: mockSave,
+    });
+
+    const res = await request(app)
+      .post("/api/auth/forgot-password")
+      .send({ email: "alice@example.com" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    expect(mockSendPasswordResetEmail).toHaveBeenCalledTimes(1);
+    expect(mockSendPasswordResetEmail.mock.calls[0][0].to).toBe("alice@example.com");
+    expect(mockSendPasswordResetEmail.mock.calls[0][0].resetUrl).toContain("/reset-password?token=");
+  });
+
+  it("POST /api/auth/reset-password rejects invalid or expired token", async () => {
+    mockUserFindOne.mockResolvedValue(null);
+
+    const res = await request(app)
+      .post("/api/auth/reset-password")
+      .send({ token: "bad-token", password: "NewPassword123!" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
   });
 });
