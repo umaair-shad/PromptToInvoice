@@ -110,6 +110,14 @@ export function AuthProvider({ children }) {
         if (!res.ok || !data.success) {
           return { ok: false, error: data.message || "Registration failed" };
         }
+        if (data.requiresVerification || !data.token) {
+          return {
+            ok: true,
+            requiresVerification: true,
+            user: data.user,
+            verifyUrl: data.verifyUrl,
+          };
+        }
         applySession(data.token, data.user);
         return { ok: true, user: data.user };
       } catch {
@@ -129,7 +137,7 @@ export function AuthProvider({ children }) {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) {
-          return { ok: false, error: data.message || "Login failed" };
+          return { ok: false, code: data.code, error: data.message || "Login failed" };
         }
         applySession(data.token, data.user);
         return { ok: true };
@@ -231,6 +239,46 @@ export function AuthProvider({ children }) {
   // Clerk-compatible: accepts (and ignores) an options arg, returns a promise.
   const getToken = useCallback(async () => readStoredToken(), []);
 
+  const verifyEmail = useCallback(
+    async (verifyToken) => {
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/verify-email`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: verifyToken }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          return { ok: false, error: data.message || "Verification failed" };
+        }
+        if (data.token) {
+          applySession(data.token, data.user);
+        }
+        return { ok: true, user: data.user, message: data.message };
+      } catch {
+        return { ok: false, error: "Network error" };
+      }
+    },
+    [applySession]
+  );
+
+  const resendVerification = useCallback(async (email) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/resend-verification`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        return { ok: false, error: data.message || "Could not resend verification email" };
+      }
+      return { ok: true, message: data.message, verifyUrl: data.verifyUrl };
+    } catch {
+      return { ok: false, error: "Network error" };
+    }
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -246,6 +294,8 @@ export function AuthProvider({ children }) {
       changePassword,
       forgotPassword,
       resetPassword,
+      verifyEmail,
+      resendVerification,
     }),
     [
       user,
@@ -259,6 +309,8 @@ export function AuthProvider({ children }) {
       changePassword,
       forgotPassword,
       resetPassword,
+      verifyEmail,
+      resendVerification,
     ]
   );
 

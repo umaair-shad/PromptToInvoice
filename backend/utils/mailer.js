@@ -79,3 +79,37 @@ export async function sendPasswordResetEmail({ to, name, resetUrl }) {
     `,
   });
 }
+
+export async function sendVerificationEmail({ to, name, verifyUrl }) {
+  const { user } = getSmtpCredentials();
+  const fromAddress = process.env.SMTP_FROM || `"PromptToInvoice" <${user}>`;
+  const transporter = createTransporter();
+
+  const safeName = name ? String(name).trim() : "there";
+
+  await transporter.sendMail({
+    from: fromAddress,
+    to,
+    subject: "Verify your PromptToInvoice email",
+    text: `Hi ${safeName},\n\nWelcome to PromptToInvoice! Please verify your email address using the link below (valid for 24 hours):\n${verifyUrl}\n\n— PromptToInvoice`,
+    html: `
+      <div style="font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 32px 24px; color: #0f172a; background: #ffffff;">
+        <div style="margin-bottom: 24px;">
+          <span style="display: inline-block; width: 32px; height: 32px; line-height: 32px; text-align: center; border-radius: 8px; background: #2563eb; color: #ffffff; font-weight: 700; font-size: 16px; vertical-align: middle;">P</span>
+          <span style="font-size: 18px; font-weight: 700; margin-left: 8px; vertical-align: middle; color: #0f172a;">PromptToInvoice</span>
+        </div>
+        <h2 style="font-size: 20px; font-weight: 700; margin: 0 0 12px; color: #0f172a;">Verify your email address</h2>
+        <p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 20px;">
+          Hi ${safeName}, thanks for signing up for PromptToInvoice! Click the button below to verify your email address and activate your workspace.
+        </p>
+        <a href="${verifyUrl}" style="display: inline-block; padding: 12px 24px; border-radius: 10px; background: #2563eb; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 14px;">
+          Verify Email
+        </a>
+        <p style="font-size: 12px; line-height: 1.6; color: #64748b; margin: 24px 0 0;">
+          If the button doesn't work, copy and paste this link into your browser:<br />
+          <a href="${verifyUrl}" style="color: #2563eb; word-break: break-all;">${verifyUrl}</a>
+        </p>
+      </div>
+    `,
+  });
+}

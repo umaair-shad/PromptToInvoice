@@ -12,6 +12,7 @@ const mockUserFindOne = vi.fn();
 const mockUserFindById = vi.fn();
 const mockUserCreate = vi.fn();
 const mockSendPasswordResetEmail = vi.fn();
+const mockSendVerificationEmail = vi.fn();
 const mockIsEmailConfigured = vi.fn(() => false);
 
 vi.mock("../models/userModel.js", () => ({
@@ -25,6 +26,7 @@ vi.mock("../models/userModel.js", () => ({
 vi.mock("../utils/mailer.js", () => ({
   isEmailConfigured: () => mockIsEmailConfigured(),
   sendPasswordResetEmail: (...args) => mockSendPasswordResetEmail(...args),
+  sendVerificationEmail: (...args) => mockSendVerificationEmail(...args),
 }));
 
 const { default: app } = await import("../server.js");
@@ -58,12 +60,13 @@ describe("PromptToInvoice Backend API", () => {
     expect(res.body.message).toMatch(/8 characters/i);
   });
 
-  it("POST /api/auth/register creates user and returns JWT", async () => {
+  it("POST /api/auth/register creates unverified user and requires verification", async () => {
     mockUserFindOne.mockResolvedValue(null);
     mockUserCreate.mockResolvedValue({
       _id: "user_123",
       name: "Alice",
       email: "alice@example.com",
+      isVerified: false,
       createdAt: new Date().toISOString(),
     });
 
@@ -75,8 +78,29 @@ describe("PromptToInvoice Backend API", () => {
 
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
-    expect(res.body.token).toBeTruthy();
+    expect(res.body.requiresVerification).toBe(true);
+    expect(res.body.token).toBeUndefined();
     expect(res.body.user.email).toBe("alice@example.com");
+  });
+
+  it("POST /api/auth/verify-email verifies user and returns JWT", async () => {
+    const mockSave = vi.fn().mockResolvedValue(true);
+    mockUserFindOne.mockResolvedValue({
+      _id: "user_123",
+      name: "Alice",
+      email: "alice@example.com",
+      isVerified: false,
+      save: mockSave,
+    });
+
+    const res = await request(app)
+      .post("/api/auth/verify-email")
+      .send({ token: "valid-token" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.token).toBeTruthy();
+    expect(mockSave).toHaveBeenCalledTimes(1);
   });
 
   it("POST /api/auth/login rejects missing credentials", async () => {

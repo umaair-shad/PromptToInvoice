@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import validator from "validator";
 import User from "../models/userModel.js";
 import { JWT_SECRET } from "../middleware/requireAuth.js";
-import { isEmailConfigured, sendPasswordResetEmail } from "../utils/mailer.js";
+import { isEmailConfigured, sendPasswordResetEmail, sendVerificationEmail } from "../utils/mailer.js";
 
 const TOKEN_TTL = "7d";
 const VALID_PLANS = ["starter", "professional", "business"];
@@ -31,6 +31,7 @@ function publicUser(user) {
     id: user._id.toString(),
     name: user.name,
     email: user.email,
+    isVerified: user.isVerified !== false,
     plan: user.plan || "starter",
     billingInterval: user.billingInterval || "monthly",
     createdAt: user.createdAt,
@@ -61,19 +62,49 @@ export async function register(req, res) {
     }
 
     const passwordHash = await bcrypt.hash(String(password), 10);
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+
     const user = await User.create({
       name: String(name).trim(),
       email: normalizedEmail,
       passwordHash,
+      isVerified: false,
+      verificationTokenHash: tokenHash,
+      verificationExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
       plan: normalizePlan(plan),
       billingInterval: normalizeBilling(billingInterval),
     });
 
-    return res.status(201).json({
+    const frontendOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
+    const verifyUrl = `${frontendOrigin.replace(/\/+$/, "")}/verify-email?token=${rawToken}`;
+
+    if (isEmailConfigured()) {
+      try {
+        await sendVerificationEmail({
+          to: user.email,
+          name: user.name,
+          verifyUrl,
+        });
+        console.log(`[Auth] Verification email sent to ${user.email}`);
+      } catch (mailErr) {
+        console.error("[Auth] Failed to send verification email:", mailErr?.message || mailErr);
+      }
+    } else if (process.env.NODE_ENV !== "production") {
+      console.log(`[Auth] Verification link for ${user.email}: ${verifyUrl}`);
+    }
+
+    const payload = {
       success: true,
-      token: signToken(user),
+      requiresVerification: true,
+      message: "Account created. Please check your email to verify your account.",
       user: publicUser(user),
-    });
+    };
+    if (!isEmailConfigured() && process.env.NODE_ENV !== "production") {
+      payload.verifyUrl = verifyUrl;
+    }
+
+    return res.status(201).json(payload);
   } catch (err) {
     console.error("register error:", err);
     return res.status(500).json({ success: false, message: "Server error" });
@@ -101,6 +132,14 @@ export async function login(req, res) {
       return res.status(401).json({ success: false, message: "Invalid email or password" });
     }
 
+    if (user.isVerified === false) {
+      return res.status(403).json({
+        success: false,
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Please verify your email address before signing in.",
+      });
+    }
+
     return res.status(200).json({
       success: true,
       token: signToken(user),
@@ -108,6 +147,110 @@ export async function login(req, res) {
     });
   } catch (err) {
     console.error("login error:", err);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+}
+
+// POST /api/auth/verify-email
+export async function verifyEmail(req, res) {
+  try {
+    const { token } = req.body || {};
+    if (!token || !String(token).trim()) {
+      return res.status(400).json({ success: false, message: "Verification token is required" });
+    }
+
+    const tokenHash = crypto.createHash("sha256").update(String(token).trim()).digest("hex");
+    const user = await User.findOne({
+      verificationTokenHash: tokenHash,
+      verificationExpiresAt: { $gt: new Date() },
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: "This verification link is invalid or has expired. Please request a new one.",
+      });
+    }
+
+    user.isVerified = true;
+    user.verificationTokenHash = null;
+    user.verificationExpiresAt = null;
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      token: signToken(user),
+      user: publicUser(user),
+      message: "Email verified successfully.",
+    });
+  } catch (err) {
+    console.error("verifyEmail error:", err);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+}
+
+// POST /api/auth/resend-verification
+export async function resendVerification(req, res) {
+  try {
+    const { email } = req.body || {};
+    if (!email || !validator.isEmail(String(email))) {
+      return res.status(400).json({ success: false, message: "A valid email is required" });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "No account found with this email address.",
+      });
+    }
+
+    if (user.isVerified !== false) {
+      return res.status(400).json({
+        success: false,
+        message: "This email is already verified. You can sign in.",
+      });
+    }
+
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+    user.verificationTokenHash = tokenHash;
+    user.verificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await user.save();
+
+    const frontendOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
+    const verifyUrl = `${frontendOrigin.replace(/\/+$/, "")}/verify-email?token=${rawToken}`;
+
+    if (isEmailConfigured()) {
+      await sendVerificationEmail({
+        to: user.email,
+        name: user.name,
+        verifyUrl,
+      });
+      console.log(`[Auth] Resent verification email to ${user.email}`);
+      return res.status(200).json({
+        success: true,
+        message: "Verification email sent.",
+      });
+    }
+
+    if (process.env.NODE_ENV === "production") {
+      return res.status(503).json({
+        success: false,
+        message: "Email service is not configured. Please set SMTP_USER and SMTP_PASS.",
+      });
+    }
+
+    console.log(`[Auth] Verification link for ${user.email}: ${verifyUrl}`);
+    return res.status(200).json({
+      success: true,
+      message: "Verification link generated.",
+      verifyUrl,
+    });
+  } catch (err) {
+    console.error("resendVerification error:", err);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 }

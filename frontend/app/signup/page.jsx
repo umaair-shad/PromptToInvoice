@@ -42,7 +42,17 @@ export default function Signup() {
     });
     setSubmitting(false);
     if (result.ok) {
-      setCreated(true);
+      if (result.requiresVerification) {
+        const params = new URLSearchParams({ email: form.email.trim() });
+        if (result.verifyUrl) {
+          try {
+            sessionStorage.setItem("pti_dev_verify_url", result.verifyUrl);
+          } catch {}
+        }
+        router.replace(`/verify-email?${params.toString()}`);
+      } else {
+        setCreated(true);
+      }
     } else {
       setError(result.error || "Registration failed");
     }

@@ -19,6 +19,7 @@ function LoginForm() {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
 
@@ -34,6 +35,7 @@ function LoginForm() {
   const onSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setNeedsVerification(false);
     setSubmitting(true);
     const result = await login(form);
     if (result.ok) {
@@ -41,6 +43,7 @@ function LoginForm() {
       router.replace(redirectTo);
     } else {
       setSubmitting(false);
+      setNeedsVerification(result.code === "EMAIL_NOT_VERIFIED");
       setError(result.error || "Invalid email or password");
     }
   };
@@ -90,10 +93,20 @@ function LoginForm() {
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl bg-red-50 border border-red-200 px-3.5 py-3 text-xs text-red-700"
+            className="flex flex-col gap-1.5 rounded-xl bg-red-50 border border-red-200 px-3.5 py-3 text-xs text-red-700"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
-            <span>{error}</span>
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+              <span>{error}</span>
+            </div>
+            {needsVerification && form.email && (
+              <Link
+                href={`/verify-email?email=${encodeURIComponent(form.email.trim())}`}
+                className="pl-6 font-semibold text-[#2563EB] hover:underline"
+              >
+                Resend verification email →
+              </Link>
+            )}
           </div>
         )}
 
