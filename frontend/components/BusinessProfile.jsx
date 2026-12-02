@@ -500,10 +500,29 @@ const BusinessProfile = () => {
                       max="100"
                       step="0.1"
                       className={businessProfileStyles.taxInput}
-                      value={meta.defaultTaxPercent}
-                      onChange={(e) =>
-                        updateMeta("defaultTaxPercent", Number(e.target.value || 0))
-                      }
+                      placeholder="0"
+                      value={meta.defaultTaxPercent ?? ""}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw === "") {
+                          updateMeta("defaultTaxPercent", "");
+                          return;
+                        }
+                        const cleaned = raw.replace(/^0+(?=\d)/, "");
+                        const num = Number(cleaned);
+                        if (!Number.isNaN(num)) {
+                          updateMeta("defaultTaxPercent", Math.min(100, Math.max(0, num)));
+                        }
+                      }}
+                      onBlur={() => {
+                        if (
+                          meta.defaultTaxPercent === "" ||
+                          meta.defaultTaxPercent === null ||
+                          meta.defaultTaxPercent === undefined
+                        ) {
+                          updateMeta("defaultTaxPercent", 0);
+                        }
+                      }}
                     />
                     <span className={customStyles.taxPercentage}>%</span>
                   </div>
