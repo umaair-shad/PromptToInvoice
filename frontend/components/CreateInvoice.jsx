@@ -652,22 +652,21 @@ export default function CreateInvoice() {
       }
 
       // Creating new (neither editing nor invoiceFromState)
-      // Build default invoice then generate unique invoiceNumber and set it
-      setInvoice((prev) => ({ ...buildDefaultInvoice(), ...prev }));
-      setItems(buildDefaultInvoice().items);
-
-      // generate unique invoice number for new invoices
+      // Verify the initial invoiceNumber is unique; only regenerate if it collides
       if (!isEditing) {
         try {
-          const candidate = await generateUniqueInvoiceNumber(10);
-          if (mounted) {
-            setInvoice((inv) =>
-              inv ? { ...inv, invoiceNumber: candidate } : inv
-            );
+          const currentNum = invoice?.invoiceNumber;
+          const alreadyExists = currentNum ? await checkInvoiceExists(currentNum) : true;
+          if (alreadyExists && mounted) {
+            const candidate = await generateUniqueInvoiceNumber(10);
+            if (mounted) {
+              setInvoice((inv) =>
+                inv ? { ...inv, invoiceNumber: candidate } : inv
+              );
+            }
           }
         } catch (err) {
-          // ignore, keep empty (server will handle on save)
-          console.warn("Invoice number generation failed:", err);
+          console.warn("Invoice number uniqueness check failed:", err);
         }
       }
     }

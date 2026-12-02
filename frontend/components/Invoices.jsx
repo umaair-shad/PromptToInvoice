@@ -507,6 +507,9 @@ export default function InvoicesPage() {
             } catch {}
             setAiOpen(false);
             router.push("/app/create-invoice");
+        } catch (err) {
+            toast.error(err?.message || "Failed to generate invoice draft.");
+            throw err;
         } finally {
             setAiLoading(false);
         }
