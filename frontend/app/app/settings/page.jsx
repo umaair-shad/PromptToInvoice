@@ -21,7 +21,7 @@ import { SettingsSkeleton } from "@/components/Skeletons";
 
 function SettingsContent() {
   const searchParams = useSearchParams();
-  const { user, updatePlan, changePassword } = useAuth();
+  const { user, isLoaded, updatePlan, changePassword } = useAuth();
   const { showToast } = useToast();
 
   const currentPlan = getPlanConfig(user?.plan);
@@ -45,6 +45,10 @@ function SettingsContent() {
   const [pwSubmitting, setPwSubmitting] = useState(false);
 
   const requestedPlan = searchParams.get("plan");
+
+  if (!isLoaded) {
+    return <SettingsSkeleton />;
+  }
 
   const handleSelectPlan = async (planId) => {
     if (updatingPlan) return;

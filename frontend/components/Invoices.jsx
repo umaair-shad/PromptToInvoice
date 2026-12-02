@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
 import AiInvoiceModal from "@/components/AiInvoiceModal";
-import { InvoicesTableRowsSkeleton } from "@/components/Skeletons";
+import { InvoicesStatsSkeleton, InvoicesTableRowsSkeleton } from "@/components/Skeletons";
 import { invoicesStyles } from "@/assets/dummyStyles";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
@@ -264,7 +264,7 @@ export default function InvoicesPage() {
     }, [getToken]);
 
     const [allInvoices, setAllInvoices] = useState([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
     // filters
@@ -601,6 +601,9 @@ export default function InvoicesPage() {
             )}
 
             {/* Stats */}
+            {loading ? (
+                <InvoicesStatsSkeleton />
+            ) : (
             <div className={invoicesStyles.statsGrid}>
                 <div className={invoicesStyles.statCard}>
                     <div className={invoicesStyles.statValue}>{allInvoices.length}</div>
@@ -639,6 +642,7 @@ export default function InvoicesPage() {
                     <div className={invoicesStyles.statLabel}>Drafts</div>
                 </div>
             </div>
+            )}
 
             {/* Filters */}
             <div className={invoicesStyles.filtersCard}>

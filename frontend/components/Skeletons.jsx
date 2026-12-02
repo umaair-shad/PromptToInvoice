@@ -73,6 +73,22 @@ export function DashboardSkeleton() {
   );
 }
 
+export function InvoicesStatsSkeleton() {
+  return (
+    <div className="grid grid-cols-2 xl:grid-cols-4 gap-4" aria-busy="true" aria-label="Loading invoice stats">
+      {[0, 1, 2, 3].map((i) => (
+        <div
+          key={i}
+          className="bg-white dark:bg-slate-900 rounded-[16px] p-5 border border-slate-200/80 dark:border-slate-800 space-y-2.5"
+        >
+          <Block className="h-7 w-14" />
+          <Block className="h-3 w-24" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function InvoicesTableRowsSkeleton({ rows = 5 }) {
   return (
     <>
