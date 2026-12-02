@@ -1,10 +1,8 @@
 "use client";
 
 import React, { useMemo, useState, useEffect, useCallback } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
 import StatusBadge from "@/components/StatusBadge";
-import AiInvoiceModal from "@/components/AiInvoiceModal";
 import { InvoicesStatsSkeleton, InvoicesTableRowsSkeleton } from "@/components/Skeletons";
 import { invoicesStyles } from "@/assets/dummyStyles";
 import { useAuth } from "@/context/AuthContext";
@@ -244,8 +242,6 @@ function Pagination({ page, totalPages, onChange }) {
 /* ---------- Component ---------- */
 export default function InvoicesPage() {
     const router = useRouter();
-    const searchParams = useSearchParams();
-    const aiParam = searchParams.get("ai") === "1";
     const { getToken, isSignedIn } = useAuth();
     const toast = useToast();
 
@@ -278,15 +274,6 @@ export default function InvoicesPage() {
     const [sortBy, setSortBy] = useState({ key: "issueDate", dir: "desc" });
     const [page, setPage] = useState(1);
 
-    // AI modal
-    const [aiOpen, setAiOpen] = useState(aiParam);
-
-    useEffect(() => {
-        if (aiParam) {
-            queueMicrotask(() => setAiOpen(true));
-        }
-    }, [aiParam]);
-    const [aiLoading, setAiLoading] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
@@ -469,52 +456,6 @@ export default function InvoicesPage() {
         }
     }
 
-    // AI flow: generate draft, then let user review/edit before saving.
-    async function handleGenerateFromAI(rawText) {
-        setAiLoading(true);
-        try {
-            const token = await obtainToken();
-            const aiRes = await fetch(`${API_BASE}/api/ai/generate`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                },
-                body: JSON.stringify({ prompt: rawText }),
-            });
-
-            const bodyText = await aiRes.text().catch(() => null);
-            let bodyJson = null;
-            try { bodyJson = bodyText ? JSON.parse(bodyText) : null; } catch { bodyJson = null; }
-
-            if (!aiRes.ok) {
-                const serverMessage =
-                    (bodyJson && (bodyJson.message || bodyJson.error)) ||
-                    bodyText ||
-                    `AI generate failed (${aiRes.status})`;
-                throw new Error(serverMessage);
-            }
-
-            const aiJson = bodyJson || (() => { try { return JSON.parse(bodyText || ""); } catch { return null; } })();
-            const aiInvoice = aiJson?.data || aiJson;
-            if (!aiInvoice || typeof aiInvoice !== "object") {
-                throw new Error("AI returned no invoice data. Please try again.");
-            }
-
-            // Do not auto-save: pass draft to create page for review.
-            try {
-                sessionStorage.setItem("invoice_from_ai_draft", JSON.stringify(aiInvoice));
-            } catch {}
-            setAiOpen(false);
-            router.push("/app/create-invoice");
-        } catch (err) {
-            toast.error(err?.message || "Failed to generate invoice draft.");
-            throw err;
-        } finally {
-            setAiLoading(false);
-        }
-    }
-
     // Helper: client initial
     const getClientInitial = (client) => {
         const c = normalizeClient(client);
@@ -533,15 +474,6 @@ export default function InvoicesPage() {
                 </div>
 
                 <div className={invoicesStyles.headerActions}>
-                    <button
-                        type="button"
-                        onClick={() => setAiOpen(true)}
-                        className={invoicesStyles.aiButton}
-                    >
-                        <Sparkles className="w-4 h-4 text-[#2563EB] dark:text-blue-400" />
-                        <span>Create with AI</span>
-                    </button>
-
                     <button
                         type="button"
                         onClick={() => router.push("/app/create-invoice")}
@@ -992,19 +924,6 @@ export default function InvoicesPage() {
                     </div>
                 </div>
             )}
-
-            {/* AI modal */}
-            <AiInvoiceModal
-                open={aiOpen}
-                onClose={() => {
-                    setAiOpen(false);
-                    if (aiParam) {
-                        router.replace("/app/invoices");
-                    }
-                }}
-                onGenerate={handleGenerateFromAI}
-                initialText=""
-            />
         </div>
     );
 }
