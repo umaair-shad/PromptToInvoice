@@ -186,50 +186,49 @@ export const createInvoiceStyles = {
 
   // Desktop header (lg+)
   itemsTableHeader:
-    "hidden lg:grid lg:grid-cols-12 gap-4 mb-4 px-2 text-sm font-medium text-slate-600 dark:text-slate-300 items-center min-w-0",
+    "hidden lg:grid lg:grid-cols-12 gap-3 mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 items-center min-w-0",
 
-  // Row: mobile-first grid; becomes 12 cols at sm and above
+  // Row: mobile-first 6-col grid -> sm 12-col -> lg 12-col
   itemsTableRow:
-    "grid grid-cols-6 sm:grid-cols-12 lg:grid-cols-12 gap-4 items-center group hover:bg-slate-50 dark:hover:bg-slate-800/40 p-3 rounded-xl transition-all duration-200 min-w-0",
+    "grid grid-cols-6 sm:grid-cols-12 gap-3 items-center group bg-slate-50/60 dark:bg-slate-800/30 hover:bg-slate-100/70 dark:hover:bg-slate-800/60 p-3 sm:p-3.5 rounded-xl border border-slate-200/60 dark:border-slate-800 transition-all duration-150 min-w-0",
 
-  // Description input: truncate text on lg to avoid overflow
+  // Description input
   itemsInput:
-    "rounded-[10px] border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#2563EB] transition-all duration-200 w-full min-w-0 overflow-hidden truncate text-sm sm:text-base",
+    "rounded-[10px] border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#2563EB] transition-all duration-200 w-full min-w-0 text-sm",
 
-  // Numeric inputs baseline styling (we keep them as text with inputMode for numeric keyboard)
+  // Numeric inputs baseline styling
   itemsNumberInput:
-    "rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-3 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#2563EB] transition-all duration-200 text-right w-full min-w-0 overflow-x-auto whitespace-nowrap text-sm sm:text-base",
+    "rounded-[10px] border border-slate-200 dark:border-slate-700 px-3 py-2.5 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#2563EB] transition-all duration-200 text-right w-full min-w-0 tabular-nums text-sm",
 
-  // Total: allow wrapping at break points (we add zero-width-space after commas to permit wraps)
+  // Total
   itemsTotal:
-    "text-center font-medium text-slate-900 dark:text-white flex items-center justify-center min-w-0 max-w-full break-words text-left text-sm sm:text-base",
+    "font-semibold text-slate-900 dark:text-white flex items-center lg:justify-center min-w-0 tabular-nums text-sm sm:text-base",
 
-  // Remove button: visible & tap-friendly
+  // Remove button
   itemsRemoveButton:
     "flex items-center justify-center p-2 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all duration-200 focus:outline-none",
 
-  // per-field label: shown below lg (stacked labels)
+  // per-field label: shown below lg
   itemsFieldLabel: "block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1",
 
-
-  itemsListWrapper: "space-y-4",
+  itemsListWrapper: "space-y-3",
 
   itemRow: "min-w-0",
 
   itemColDescription:
-    "col-span-6 sm:col-span-6 md:col-span-6 lg:col-span-3 min-w-0",
+    "col-span-6 sm:col-span-12 lg:col-span-5 min-w-0",
 
   itemColQuantity:
-    "col-span-6 sm:col-span-2 md:col-span-2 lg:col-span-2 min-w-0",
+    "col-span-3 sm:col-span-3 lg:col-span-2 min-w-0",
 
   itemColUnitPrice:
-    "col-span-6 sm:col-span-2 md:col-span-2 lg:col-span-3 min-w-0",
+    "col-span-3 sm:col-span-4 lg:col-span-2 min-w-0",
 
   itemColTotal:
-    "col-span-6 sm:col-span-1 md:col-span-1 lg:col-span-3 min-w-0",
+    "col-span-4 sm:col-span-3 lg:col-span-2 min-w-0",
 
   itemColRemove:
-    "col-span-6 sm:col-span-1 md:col-span-1 lg:col-span-1 flex justify-center min-w-0",
+    "col-span-2 sm:col-span-2 lg:col-span-1 flex justify-end lg:justify-center min-w-0",
 
   // Upload Areas
   uploadArea: "border-4 border-dashed border-[#D8DED9] rounded-[14px] p-6 transition-colors duration-150 hover:border-[#1D4ED8]/40 group",
