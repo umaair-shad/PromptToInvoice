@@ -67,7 +67,7 @@ const AiInvoiceModal = ({ open, onClose, onGenerate, initialText = "" }) => {
     <div className={aiInvoiceModalStyles.overlay}>
       <div
         className={aiInvoiceModalStyles.backdrop}
-        onClick={() => onClose && onClose()}
+        onClick={() => !loading && onClose && onClose()}
       ></div>
 
       <div className={aiInvoiceModalStyles.modal}>
@@ -83,7 +83,9 @@ const AiInvoiceModal = ({ open, onClose, onGenerate, initialText = "" }) => {
           </div>
 
           <button
-            onClick={() => onClose && onClose()}
+            type="button"
+            disabled={loading}
+            onClick={() => !loading && onClose && onClose()}
             className={aiInvoiceModalStyles.closeButton}
           >
             ✕
