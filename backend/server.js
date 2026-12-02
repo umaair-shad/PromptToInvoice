@@ -46,7 +46,8 @@ app.use(
       if (getAllowedOrigins().has(normalized)) {
         return callback(null, true);
       }
-      return callback(new Error(`CORS blocked for origin: ${origin}`));
+      console.warn(`[CORS] Blocked origin: ${origin}. Set FRONTEND_URL or CORS_ORIGINS in env.`);
+      return callback(null, false);
     },
     credentials: true,
     optionsSuccessStatus: 204,
