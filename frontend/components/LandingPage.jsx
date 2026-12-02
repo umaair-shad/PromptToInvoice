@@ -1049,7 +1049,7 @@ export default function LandingPage() {
                           );
                         }}
                         className={`w-full py-3 px-4 rounded-full text-sm font-semibold transition-all ${plan.featured
-                          ? "bg-white hover:bg-blue-50 text-[#1D4ED8] shadow-sm"
+                          ? "!bg-white hover:!bg-blue-50 !text-[#1D4ED8] shadow-sm"
                           : "bg-gradient-to-r from-slate-900 to-slate-800 dark:from-slate-800 dark:to-slate-700 hover:from-[#2563EB] hover:to-[#1D4ED8] text-white"
                           }`}
                       >
