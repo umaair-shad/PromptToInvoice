@@ -69,10 +69,16 @@ function uploadedFilesToUrls(req) {
   Object.keys(mapping).forEach((field) => {
     const arr = req.files[field];
     if (Array.isArray(arr) && arr[0]) {
-      const filename =
-        arr[0].filename || (arr[0].path && path.basename(arr[0].path));
-      if (filename) {
-        urls[mapping[field]] = `${getBaseUrl(req)}/uploads/${filename}`;
+      const file = arr[0];
+      if (file.buffer) {
+        const mime = file.mimetype || "image/png";
+        urls[mapping[field]] = `data:${mime};base64,${file.buffer.toString("base64")}`;
+      } else {
+        const filename =
+          file.filename || (file.path && path.basename(file.path));
+        if (filename) {
+          urls[mapping[field]] = `${getBaseUrl(req)}/uploads/${filename}`;
+        }
       }
     }
   });

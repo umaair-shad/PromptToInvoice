@@ -190,6 +190,11 @@ export default function InvoicePreview() {
     () => readJSON("business_profile", defaultProfile) || defaultProfile
   );
   const [profileLoading, setProfileLoading] = useState(false);
+  const [brokenImages, setBrokenImages] = useState({
+    logo: false,
+    stamp: false,
+    signature: false,
+  });
 
   const prevTitleRef = useRef(
     typeof document !== "undefined" ? document.title : ""
@@ -502,13 +507,13 @@ export default function InvoicePreview() {
           <div className="h-1.5 bg-[#2563EB] -mx-6 -mt-6 sm:-mx-10 sm:-mt-10 mb-8" />
           <div className={invoicePreviewStyles.printHeader}>
             <div className={invoicePreviewStyles.companyInfo}>
-              {logo && (
+              {logo && !brokenImages.logo && (
                 <img
                   src={logo}
                   alt="Company Logo"
                   className={invoicePreviewStyles.logo}
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
+                  onError={() => {
+                    setBrokenImages((prev) => ({ ...prev, logo: true }));
                   }}
                 />
               )}
@@ -731,14 +736,14 @@ export default function InvoicePreview() {
                 <div className={invoicePreviewStyles.signatureLabel}>
                   Authorized Signature
                 </div>
-                {signature ? (
+                {signature && !brokenImages.signature ? (
                   <div className={invoicePreviewStyles.signatureContainer}>
                     <img
                       src={signature}
                       alt="Authorized Signature"
                       className={invoicePreviewStyles.signatureImage}
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
+                      onError={() => {
+                        setBrokenImages((prev) => ({ ...prev, signature: true }));
                       }}
                     />
                     {(signatureName || signatureTitle) && (
@@ -765,13 +770,13 @@ export default function InvoicePreview() {
                 <div className={invoicePreviewStyles.stampLabel}>
                   Company Stamp
                 </div>
-                {stamp ? (
+                {stamp && !brokenImages.stamp ? (
                   <img
                     src={stamp}
                     alt="Company Stamp"
                     className={invoicePreviewStyles.stampImage}
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
+                    onError={() => {
+                      setBrokenImages((prev) => ({ ...prev, stamp: true }));
                     }}
                   />
                 ) : (

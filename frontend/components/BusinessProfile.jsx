@@ -6,6 +6,8 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import {
   ImageIcon,
+  ImageOff,
+  Loader2,
   SaveIcon,
   Trash2 as DeleteIcon,
   RotateCcw as ResetIcon,
@@ -83,6 +85,11 @@ const BusinessProfile = () => {
     logo: null,
     stamp: null,
     signature: null,
+  });
+  const [brokenImages, setBrokenImages] = useState({
+    logo: false,
+    stamp: false,
+    signature: false,
   });
   const [initialLoading, setInitialLoading] = useState(true);
 
@@ -172,6 +179,7 @@ const BusinessProfile = () => {
     const objUrl = URL.createObjectURL(file);
 
     setFiles((prev) => ({ ...prev, [kind]: file }));
+    setBrokenImages((prev) => ({ ...prev, [kind]: false }));
     setPreviews((prev) => ({ ...prev, [kind]: objUrl }));
 
     updateMeta(
@@ -185,6 +193,7 @@ const BusinessProfile = () => {
       URL.revokeObjectURL(previews[kind]);
     }
 
+    setBrokenImages((prev) => ({ ...prev, [kind]: false }));
     setFiles((prev) => ({ ...prev, [kind]: null }));
     setPreviews((prev) => ({ ...prev, [kind]: null }));
 
@@ -428,27 +437,48 @@ const BusinessProfile = () => {
                   {previews.logo ? (
                     <div className={businessProfileStyles.imagePreviewContainer}>
                       <div className={businessProfileStyles.logoPreview}>
-                        <img
-                          src={previews.logo}
-                          alt="logo preview"
-                          className="object-contain w-full h-full"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                            console.warn(
-                              "[BusinessProfile] logo preview failed to load:",
-                              previews.logo
-                            );
-                          }}
-                        />
+                        {brokenImages.logo ? (
+                          <div className="flex flex-col items-center justify-center gap-1.5 text-slate-400 dark:text-slate-500 p-3 text-center">
+                            <ImageOff className="w-7 h-7" />
+                            <span className="text-xs font-medium">
+                              Logo unavailable — click Change to re-upload
+                            </span>
+                          </div>
+                        ) : (
+                          <img
+                            src={previews.logo}
+                            alt="logo preview"
+                            className="object-contain w-full h-full"
+                            onError={() => {
+                              setBrokenImages((prev) => ({ ...prev, logo: true }));
+                              console.warn(
+                                "[BusinessProfile] logo preview failed to load:",
+                                previews.logo
+                              );
+                            }}
+                          />
+                        )}
                       </div>
 
                       <div className={businessProfileStyles.buttonGroup}>
-                        <label className={businessProfileStyles.changeButton}>
-                          <UploadIcon className="w-4 h-4" />
-                          Change
+                        <label
+                          className={`${businessProfileStyles.changeButton} ${
+                            saving && files.logo ? "opacity-60 pointer-events-none" : ""
+                          }`}
+                        >
+                          {saving && files.logo ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" /> Uploading...
+                            </>
+                          ) : (
+                            <>
+                              <UploadIcon className="w-4 h-4" /> Change
+                            </>
+                          )}
                           <input
                             type="file"
                             accept="image/*"
+                            disabled={saving && Boolean(files.logo)}
                             onChange={(e) =>
                               handleLocalFilePick("logo", e.target.files?.[0])
                             }
@@ -581,26 +611,48 @@ const BusinessProfile = () => {
                 {previews.stamp ? (
                   <div className={businessProfileStyles.imagePreviewContainer}>
                     <div className={businessProfileStyles.stampPreview}>
-                      <img
-                        src={previews.stamp}
-                        alt="stamp preview"
-                        className="object-contain w-full h-full"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                          console.warn(
-                            "[BusinessProfile] stamp preview failed to load:",
-                            previews.stamp
-                          );
-                        }}
-                      />
+                      {brokenImages.stamp ? (
+                        <div className="flex flex-col items-center justify-center gap-1.5 text-slate-400 dark:text-slate-500 p-3 text-center">
+                          <ImageOff className="w-6 h-6" />
+                          <span className="text-xs font-medium">
+                            Stamp unavailable — click Change to re-upload
+                          </span>
+                        </div>
+                      ) : (
+                        <img
+                          src={previews.stamp}
+                          alt="stamp preview"
+                          className="object-contain w-full h-full"
+                          onError={() => {
+                            setBrokenImages((prev) => ({ ...prev, stamp: true }));
+                            console.warn(
+                              "[BusinessProfile] stamp preview failed to load:",
+                              previews.stamp
+                            );
+                          }}
+                        />
+                      )}
                     </div>
 
                     <div className={businessProfileStyles.buttonGroup}>
-                      <label className={businessProfileStyles.changeButton}>
-                        <UploadIcon className="w-4 h-4" /> Change
+                      <label
+                        className={`${businessProfileStyles.changeButton} ${
+                          saving && files.stamp ? "opacity-60 pointer-events-none" : ""
+                        }`}
+                      >
+                        {saving && files.stamp ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" /> Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <UploadIcon className="w-4 h-4" /> Change
+                          </>
+                        )}
                         <input
                           type="file"
                           accept="image/*"
+                          disabled={saving && Boolean(files.stamp)}
                           onChange={(e) =>
                             handleLocalFilePick("stamp", e.target.files?.[0])
                           }
@@ -656,26 +708,48 @@ const BusinessProfile = () => {
                 {previews.signature ? (
                   <div className={businessProfileStyles.imagePreviewContainer}>
                     <div className={businessProfileStyles.signaturePreview}>
-                      <img
-                        src={previews.signature}
-                        alt="signature preview"
-                        className="object-contain w-full h-full"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                          console.warn(
-                            "[BusinessProfile] signature preview failed to load:",
-                            previews.signature
-                          );
-                        }}
-                      />
+                      {brokenImages.signature ? (
+                        <div className="flex flex-col items-center justify-center gap-1.5 text-slate-400 dark:text-slate-500 p-3 text-center">
+                          <ImageOff className="w-6 h-6" />
+                          <span className="text-xs font-medium">
+                            Signature unavailable — click Change to re-upload
+                          </span>
+                        </div>
+                      ) : (
+                        <img
+                          src={previews.signature}
+                          alt="signature preview"
+                          className="object-contain w-full h-full"
+                          onError={() => {
+                            setBrokenImages((prev) => ({ ...prev, signature: true }));
+                            console.warn(
+                              "[BusinessProfile] signature preview failed to load:",
+                              previews.signature
+                            );
+                          }}
+                        />
+                      )}
                     </div>
 
                     <div className={businessProfileStyles.buttonGroup}>
-                      <label className={businessProfileStyles.changeButton}>
-                        <UploadIcon className="w-4 h-4" /> Change
+                      <label
+                        className={`${businessProfileStyles.changeButton} ${
+                          saving && files.signature ? "opacity-60 pointer-events-none" : ""
+                        }`}
+                      >
+                        {saving && files.signature ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" /> Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <UploadIcon className="w-4 h-4" /> Change
+                          </>
+                        )}
                         <input
                           type="file"
                           accept="image/*"
+                          disabled={saving && Boolean(files.signature)}
                           onChange={(e) =>
                             handleLocalFilePick("signature", e.target.files?.[0])
                           }

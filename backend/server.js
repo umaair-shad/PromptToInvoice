@@ -3,6 +3,8 @@ import cors from "cors";
 import "dotenv/config";
 import { connectDB } from "./config/db.js";
 import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
 import authRouter from "./routes/authRouter.js";
 import invoiceRouter from "./routes/invoiceRouter.js";
 import businessProfileRouter from "./routes/businessProfileRouter.js";
@@ -57,7 +59,13 @@ app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ limit: "20mb", extended: true }));
 
 // ROUTES
-app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const uploadsDir = path.join(__dirname, "uploads");
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+app.use("/uploads", express.static(uploadsDir));
 
 app.use("/api/auth", authRouter);
 app.use("/api/invoices", invoiceRouter);

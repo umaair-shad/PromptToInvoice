@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check, ImageOff, Loader2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import StatusBadge from "@/components/StatusBadge";
@@ -241,6 +241,16 @@ export default function CreateInvoice() {
   const [invoice, setInvoice] = useState(() => buildDefaultInvoice());
   const [items, setItems] = useState(invoice.items || []);
   const [loading, setLoading] = useState(false);
+  const [brokenImages, setBrokenImages] = useState({
+    logo: false,
+    stamp: false,
+    signature: false,
+  });
+  const [uploadingImages, setUploadingImages] = useState({
+    logo: false,
+    stamp: false,
+    signature: false,
+  });
 
   // profile fetched from server
 
@@ -292,6 +302,8 @@ export default function CreateInvoice() {
   /* images - keep as data URLs in the invoice object */
   function handleImageUpload(file, kind = "logo") {
     if (!file) return;
+    setUploadingImages((prev) => ({ ...prev, [kind]: true }));
+    setBrokenImages((prev) => ({ ...prev, [kind]: false }));
     const reader = new FileReader();
     reader.onload = ({ target }) => {
       const dataUrl = target?.result;
@@ -306,9 +318,17 @@ export default function CreateInvoice() {
           : inv
       );
     };
+    reader.onloadend = () => {
+      setUploadingImages((prev) => ({ ...prev, [kind]: false }));
+    };
+    reader.onerror = () => {
+      setUploadingImages((prev) => ({ ...prev, [kind]: false }));
+      toast.error("Failed to read selected image.");
+    };
     reader.readAsDataURL(file);
   }
   function removeImage(kind = "logo") {
+    setBrokenImages((prev) => ({ ...prev, [kind]: false }));
     setInvoice((inv) =>
       inv
         ? {
@@ -1405,25 +1425,50 @@ export default function CreateInvoice() {
                   {invoice?.logoDataUrl ? (
                     <div className={createInvoiceStyles.imagePreviewContainer}>
                       <div className={createInvoiceStyles.logoPreview}>
-                        <img
-                          src={invoice.logoDataUrl}
-                          alt="logo"
-                          className="object-contain w-full h-full"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                            console.warn(
-                              "[CreateInvoice] failed to load logo preview:",
-                              invoice.logoDataUrl
-                            );
-                          }}
-                        />
+                        {brokenImages.logo ? (
+                          <div className="flex flex-col items-center justify-center gap-1.5 text-slate-400 dark:text-slate-500 p-3 text-center">
+                            <ImageOff className="w-7 h-7" />
+                            <span className="text-xs font-medium">
+                              Logo unavailable — click Change to re-upload
+                            </span>
+                          </div>
+                        ) : (
+                          <img
+                            src={invoice.logoDataUrl}
+                            alt="logo"
+                            className="object-contain w-full h-full"
+                            onError={() => {
+                              setBrokenImages((prev) => ({
+                                ...prev,
+                                logo: true,
+                              }));
+                              console.warn(
+                                "[CreateInvoice] failed to load logo preview:",
+                                invoice.logoDataUrl
+                              );
+                            }}
+                          />
+                        )}
                       </div>
                       <div className={createInvoiceStyles.buttonGroup}>
-                        <label className={createInvoiceStyles.changeButton}>
-                          <UploadIcon className="w-4 h-4" /> Change
+                        <label
+                          className={`${createInvoiceStyles.changeButton} ${
+                            uploadingImages.logo ? "opacity-60 pointer-events-none" : ""
+                          }`}
+                        >
+                          {uploadingImages.logo ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" /> Uploading...
+                            </>
+                          ) : (
+                            <>
+                              <UploadIcon className="w-4 h-4" /> Change
+                            </>
+                          )}
                           <input
                             type="file"
                             accept="image/*"
+                            disabled={uploadingImages.logo}
                             onChange={(e) =>
                               handleImageUpload(
                                 e.target.files && e.target.files[0],
@@ -1434,6 +1479,7 @@ export default function CreateInvoice() {
                           />
                         </label>
                         <button
+                          type="button"
                           onClick={() => removeImage("logo")}
                           className={createInvoiceStyles.removeButton}
                         >
@@ -1449,11 +1495,15 @@ export default function CreateInvoice() {
                         <div
                           className={createInvoiceStyles.uploadIconContainer}
                         >
-                          <UploadIcon className="w-5 h-5" />
+                          {uploadingImages.logo ? (
+                            <Loader2 className="w-5 h-5 animate-spin" />
+                          ) : (
+                            <UploadIcon className="w-5 h-5" />
+                          )}
                         </div>
                         <div>
                           <p className={createInvoiceStyles.uploadTextTitle}>
-                            Upload Logo
+                            {uploadingImages.logo ? "Uploading..." : "Upload Logo"}
                           </p>
                           <p className={createInvoiceStyles.uploadTextSubtitle}>
                             PNG, JPG up to 5MB
@@ -1462,6 +1512,7 @@ export default function CreateInvoice() {
                         <input
                           type="file"
                           accept="image/*"
+                          disabled={uploadingImages.logo}
                           onChange={(e) =>
                             handleImageUpload(
                               e.target.files && e.target.files[0],
@@ -1559,25 +1610,50 @@ export default function CreateInvoice() {
                   {invoice.stampDataUrl ? (
                     <div className={createInvoiceStyles.imagePreviewContainer}>
                       <div className={createInvoiceStyles.stampPreview}>
-                        <img
-                          src={invoice.stampDataUrl}
-                          alt="stamp"
-                          className="object-contain w-full h-full"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                            console.warn(
-                              "[CreateInvoice] failed to load stamp preview:",
-                              invoice.stampDataUrl
-                            );
-                          }}
-                        />
+                        {brokenImages.stamp ? (
+                          <div className="flex flex-col items-center justify-center gap-1.5 text-slate-400 dark:text-slate-500 p-3 text-center">
+                            <ImageOff className="w-6 h-6" />
+                            <span className="text-xs font-medium">
+                              Stamp unavailable — click Change to re-upload
+                            </span>
+                          </div>
+                        ) : (
+                          <img
+                            src={invoice.stampDataUrl}
+                            alt="stamp"
+                            className="object-contain w-full h-full"
+                            onError={() => {
+                              setBrokenImages((prev) => ({
+                                ...prev,
+                                stamp: true,
+                              }));
+                              console.warn(
+                                "[CreateInvoice] failed to load stamp preview:",
+                                invoice.stampDataUrl
+                              );
+                            }}
+                          />
+                        )}
                       </div>
                       <div className={createInvoiceStyles.buttonGroup}>
-                        <label className={createInvoiceStyles.changeButton}>
-                          <UploadIcon className="w-4 h-4" /> Change
+                        <label
+                          className={`${createInvoiceStyles.changeButton} ${
+                            uploadingImages.stamp ? "opacity-60 pointer-events-none" : ""
+                          }`}
+                        >
+                          {uploadingImages.stamp ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" /> Uploading...
+                            </>
+                          ) : (
+                            <>
+                              <UploadIcon className="w-4 h-4" /> Change
+                            </>
+                          )}
                           <input
                             type="file"
                             accept="image/*"
+                            disabled={uploadingImages.stamp}
                             onChange={(e) =>
                               handleImageUpload(
                                 e.target.files && e.target.files[0],
@@ -1588,6 +1664,7 @@ export default function CreateInvoice() {
                           />
                         </label>
                         <button
+                          type="button"
                           onClick={() => removeImage("stamp")}
                           className={createInvoiceStyles.removeButton}
                         >
@@ -1605,11 +1682,15 @@ export default function CreateInvoice() {
                             createInvoiceStyles.uploadSmallIconContainer
                           }
                         >
-                          <UploadIcon className="w-4 h-4" />
+                          {uploadingImages.stamp ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <UploadIcon className="w-4 h-4" />
+                          )}
                         </div>
                         <div>
                           <p className={createInvoiceStyles.uploadTextTitle}>
-                            Upload Stamp
+                            {uploadingImages.stamp ? "Uploading..." : "Upload Stamp"}
                           </p>
                           <p className={createInvoiceStyles.uploadTextSubtitle}>
                             PNG with transparency
@@ -1618,6 +1699,7 @@ export default function CreateInvoice() {
                         <input
                           type="file"
                           accept="image/*"
+                          disabled={uploadingImages.stamp}
                           onChange={(e) =>
                             handleImageUpload(
                               e.target.files && e.target.files[0],
@@ -1641,25 +1723,50 @@ export default function CreateInvoice() {
                   {invoice.signatureDataUrl ? (
                     <div className={createInvoiceStyles.imagePreviewContainer}>
                       <div className={createInvoiceStyles.signaturePreview}>
-                        <img
-                          src={invoice.signatureDataUrl}
-                          alt="signature"
-                          className="object-contain w-full h-full"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                            console.warn(
-                              "[CreateInvoice] failed to load signature preview:",
-                              invoice.signatureDataUrl
-                            );
-                          }}
-                        />
+                        {brokenImages.signature ? (
+                          <div className="flex flex-col items-center justify-center gap-1.5 text-slate-400 dark:text-slate-500 p-3 text-center">
+                            <ImageOff className="w-6 h-6" />
+                            <span className="text-xs font-medium">
+                              Signature unavailable — click Change to re-upload
+                            </span>
+                          </div>
+                        ) : (
+                          <img
+                            src={invoice.signatureDataUrl}
+                            alt="signature"
+                            className="object-contain w-full h-full"
+                            onError={() => {
+                              setBrokenImages((prev) => ({
+                                ...prev,
+                                signature: true,
+                              }));
+                              console.warn(
+                                "[CreateInvoice] failed to load signature preview:",
+                                invoice.signatureDataUrl
+                              );
+                            }}
+                          />
+                        )}
                       </div>
                       <div className={createInvoiceStyles.buttonGroup}>
-                        <label className={createInvoiceStyles.changeButton}>
-                          <UploadIcon className="w-4 h-4" /> Change
+                        <label
+                          className={`${createInvoiceStyles.changeButton} ${
+                            uploadingImages.signature ? "opacity-60 pointer-events-none" : ""
+                          }`}
+                        >
+                          {uploadingImages.signature ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" /> Uploading...
+                            </>
+                          ) : (
+                            <>
+                              <UploadIcon className="w-4 h-4" /> Change
+                            </>
+                          )}
                           <input
                             type="file"
                             accept="image/*"
+                            disabled={uploadingImages.signature}
                             onChange={(e) =>
                               handleImageUpload(
                                 e.target.files && e.target.files[0],
@@ -1670,6 +1777,7 @@ export default function CreateInvoice() {
                           />
                         </label>
                         <button
+                          type="button"
                           onClick={() => removeImage("signature")}
                           className={createInvoiceStyles.removeButton}
                         >
@@ -1687,11 +1795,15 @@ export default function CreateInvoice() {
                             createInvoiceStyles.uploadSmallIconContainer
                           }
                         >
-                          <UploadIcon className="w-4 h-4" />
+                          {uploadingImages.signature ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <UploadIcon className="w-4 h-4" />
+                          )}
                         </div>
                         <div>
                           <p className={createInvoiceStyles.uploadTextTitle}>
-                            Upload Signature
+                            {uploadingImages.signature ? "Uploading..." : "Upload Signature"}
                           </p>
                           <p className={createInvoiceStyles.uploadTextSubtitle}>
                             PNG with transparency
@@ -1700,6 +1812,7 @@ export default function CreateInvoice() {
                         <input
                           type="file"
                           accept="image/*"
+                          disabled={uploadingImages.signature}
                           onChange={(e) =>
                             handleImageUpload(
                               e.target.files && e.target.files[0],
