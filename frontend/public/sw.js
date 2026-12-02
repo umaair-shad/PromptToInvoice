@@ -1,4 +1,4 @@
-const CACHE_NAME = "prompttoinvoice-static-v3";
+const CACHE_NAME = "prompttoinvoice-static-v4";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -31,7 +31,11 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match("/")));
+    event.respondWith(
+      fetch(request).catch(() =>
+        caches.match("/").then((fallback) => fallback || Response.error())
+      )
+    );
     return;
   }
 
@@ -52,7 +56,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
     })
   );
 });

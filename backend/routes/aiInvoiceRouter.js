@@ -15,10 +15,11 @@ if (!API_KEY) {
 const ai = new GoogleGenAI({ apiKey: API_KEY });
 
 const MODEL_CANDIDATES = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
   "gemini-3-flash-preview",
   "gemini-flash-latest",
-  "gemini-2.5-flash-lite",
-  "gemini-3.1-flash-lite",
 ];
 
 const MAX_PROMPT_LENGTH = 4000;
@@ -96,6 +97,12 @@ function classifyGeminiError(err) {
   }
   if (text.includes("API key not valid") || text.includes("invalid API key")) {
     return { type: "INVALID_KEY", message: "The AI service is not configured correctly. Please contact support." };
+  }
+  if (text.includes("UNAVAILABLE") || text.includes("503") || text.includes("overloaded")) {
+    return { type: "UNAVAILABLE", message: "The AI service is temporarily overloaded. Please try again in a moment." };
+  }
+  if (text.includes("fetch failed") || text.includes("ENOTFOUND") || text.includes("ECONNREFUSED")) {
+    return { type: "NETWORK", message: "Unable to reach the AI service right now. Please try again." };
   }
   if (text.includes("timed out") || text.includes("timeout") || text.includes("ETIMEDOUT")) {
     return { type: "TIMEOUT", message: "The AI request timed out. Please try again." };
@@ -218,7 +225,7 @@ aiInvoiceRouter.post("/generate", async (req, res) => {
         if (classified.type === "LEAKED_KEY" || classified.type === "INVALID_KEY") {
           return res.status(503).json({ success: false, message: classified.message });
         }
-        console.warn(`AI model ${modelName} failed:`, classified.type);
+        console.warn(`AI model ${modelName} failed:`, classified.type, err?.message || err);
       }
     }
 

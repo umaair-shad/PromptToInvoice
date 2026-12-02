@@ -11,6 +11,18 @@ function getBaseUrl(req) {
   return "http://localhost:4000";
 }
 
+function fileToUrl(file, baseUrl) {
+  if (!file) return null;
+  if (file.buffer) {
+    const mime = file.mimetype || "image/png";
+    return `data:${mime};base64,${file.buffer.toString("base64")}`;
+  }
+  if (file.filename) {
+    return `${baseUrl}/uploads/${file.filename}`;
+  }
+  return null;
+}
+
 // file to url
 
 function uploadedFilesToUrls(req) {
@@ -22,9 +34,13 @@ function uploadedFilesToUrls(req) {
   const stampArr = req.files.stampName || req.files.stamp || [];
   const sigArr = req.files.signatureNameMeta || req.files.signature || [];
 
-  if (logoArr[0]) urls.logoUrl = `${baseUrl}/uploads/${logoArr[0].filename}`;
-  if (stampArr[0]) urls.stampUrl = `${baseUrl}/uploads/${stampArr[0].filename}`;
-  if (sigArr[0]) urls.signatureUrl = `${baseUrl}/uploads/${sigArr[0].filename}`;
+  const logoUrl = fileToUrl(logoArr[0], baseUrl);
+  const stampUrl = fileToUrl(stampArr[0], baseUrl);
+  const signatureUrl = fileToUrl(sigArr[0], baseUrl);
+
+  if (logoUrl) urls.logoUrl = logoUrl;
+  if (stampUrl) urls.stampUrl = stampUrl;
+  if (signatureUrl) urls.signatureUrl = signatureUrl;
 
   return urls;
 }

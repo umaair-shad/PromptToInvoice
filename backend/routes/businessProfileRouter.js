@@ -1,7 +1,5 @@
 import express from 'express';
 import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
 
 import { requireAuth } from '../middleware/requireAuth.js';
 import { createBusinessProfile, deleteBusinessProfile, getMyBusinessProfile, updateBusinessProfile } from '../controllers/businessProfileController.js';
@@ -10,25 +8,11 @@ const businessProfileRouter = express.Router();
 
 businessProfileRouter.use(requireAuth);
 
-const uploadsDir = path.join(process.cwd(), "uploads");
-if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-// multer setup
-const storage = multer.diskStorage({
-    destination: (req, file, cb) =>{
-        cb(null, uploadsDir);
-    },
-    filename:(req, file, cb)=>{
-       const unique = Date.now() + "-" + Math.round(Math.random() * 1e9);
-       const ext = path.extname(file.originalname);
-       cb(null, `business-${unique}${ext}`);
-    },
-    
+// Store uploaded assets in memory so they persist as base64 Data URLs in MongoDB across ephemeral hosts (Render)
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 },
 });
-
-const upload = multer({storage});
 
 const uploadProfileFields = upload.fields([
     { name: "logoName", maxCount: 1 },
