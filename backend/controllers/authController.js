@@ -137,12 +137,11 @@ export async function forgotPassword(req, res) {
     const normalizedEmail = String(email).trim().toLowerCase();
     const user = await User.findOne({ email: normalizedEmail });
 
-    // Always return 200 to prevent email enumeration
     if (!user) {
       console.log(`[Auth] forgotPassword: no account found for ${normalizedEmail}`);
-      return res.status(200).json({
-        success: true,
-        message: "If an account exists for that email, a reset link has been generated.",
+      return res.status(404).json({
+        success: false,
+        message: "No account found with this email address.",
       });
     }
 

@@ -5,9 +5,11 @@ import Link from "next/link";
 import { AlertCircle, ArrowLeft, CheckCircle2, ExternalLink, Mail, RotateCw } from "lucide-react";
 import { AuthShell } from "@/components/AuthLayout";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 
 export default function ForgotPasswordPage() {
   const { forgotPassword } = useAuth();
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [resent, setResent] = useState(false);
@@ -21,9 +23,12 @@ export default function ForgotPasswordPage() {
     const result = await forgotPassword(email.trim());
     setSubmitting(false);
     if (!result.ok) {
-      setError(result.error || "Could not send reset link");
+      const msg = result.error || "Could not send reset link";
+      setError(msg);
+      toast.error(msg);
       return;
     }
+    toast.success("Password reset link sent to your email.");
     if (result.resetUrl) {
       setDevResetUrl(result.resetUrl);
     }
