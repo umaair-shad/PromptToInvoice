@@ -1,25 +1,17 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, Eye, EyeOff, Lock, Mail, Sparkles, User } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertCircle, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { AuthLoadingState, AuthShell, AuthSuccessState } from "@/components/AuthLayout";
-import { PLAN_LIST, getPlanConfig } from "@/lib/plans";
+import { AuthShell, AuthSuccessState } from "@/components/AuthLayout";
 
-function SignupForm() {
+export default function Signup() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { register, isSignedIn, isLoaded } = useAuth();
 
-  const initialPlan = getPlanConfig(searchParams.get("plan")).id;
-  const initialBilling =
-    searchParams.get("billing") === "annual" ? "annual" : "monthly";
-
   const [form, setForm] = useState({ name: "", email: "", password: "" });
-  const [selectedPlan, setSelectedPlan] = useState(initialPlan);
-  const [billingInterval] = useState(initialBilling);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -46,8 +38,7 @@ function SignupForm() {
     setSubmitting(true);
     const result = await register({
       ...form,
-      plan: selectedPlan,
-      billingInterval,
+      plan: "starter",
     });
     setSubmitting(false);
     if (result.ok) {
@@ -58,11 +49,10 @@ function SignupForm() {
   };
 
   if (created) {
-    const planInfo = getPlanConfig(selectedPlan);
     return (
       <AuthSuccessState
         title="Welcome to PromptToInvoice!"
-        subtitle={`Your ${planInfo.name} workspace has been successfully created.`}
+        subtitle="Your Starter workspace has been successfully created."
         ctaLabel="Go to Dashboard"
         onContinue={() => router.replace("/app/dashboard")}
       />
@@ -88,40 +78,6 @@ function SignupForm() {
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Get started in just a few steps
           </p>
-        </div>
-
-        {/* Plan Selector */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400" />
-              Selected plan
-            </span>
-            <span className="text-[11px] text-slate-400">No card required</span>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {PLAN_LIST.map((plan) => {
-              const active = selectedPlan === plan.id;
-              const price =
-                billingInterval === "annual" ? plan.annualPrice : plan.monthlyPrice;
-              return (
-                <button
-                  key={plan.id}
-                  type="button"
-                  onClick={() => setSelectedPlan(plan.id)}
-                  className={`px-2.5 py-2 rounded-xl border text-left transition-all ${active
-                      ? "border-[#2563EB] bg-blue-50/70 dark:bg-blue-950/50 text-slate-900 dark:text-white ring-1 ring-[#2563EB]"
-                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 hover:border-slate-300"
-                    }`}
-                >
-                  <div className="text-xs font-semibold truncate">{plan.name}</div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                    ${price}/mo
-                  </div>
-                </button>
-              );
-            })}
-          </div>
         </div>
 
         {error && (
@@ -245,20 +201,5 @@ function SignupForm() {
         </div>
       </div>
     </AuthShell>
-  );
-}
-
-export default function Signup() {
-  return (
-    <Suspense
-      fallback={
-        <AuthLoadingState
-          title="Loading sign up..."
-          subtitle="Preparing your account setup."
-        />
-      }
-    >
-      <SignupForm />
-    </Suspense>
   );
 }
